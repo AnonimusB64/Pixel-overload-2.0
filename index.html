@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PIXEL OVERLOAD</title>
+    <style>
+        /* CSS EMBUTIDO: Estilo Pixelado e Estrutura */
+        body {
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Courier New', Courier, monospace;
+            color: #fff;
+            flex-direction: column;
+            /* Adicionado: Força a tela a ser visualizada sem bordas no mobile */
+            touch-action: manipulation;
+            overflow: hidden;
+        }
+
+        #game-container {
+            border: 5px solid #00ff00;
+            box-shadow: 0 0 15px #00ff00;
+            background-color: #000;
+            position: relative;
+        }
+
+        /* Menu de Seleção */
+        #menu-selecao {
+            width: 874px; /* NOVO TAMANHO */
+            height: 657px; /* NOVO TAMANHO */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        /* Resto do CSS (Omissão para brevidade, mas o código completo está abaixo) */
+        #menu-selecao h1 {
+            color: #00ff00;
+            font-size: 32px;
+            margin-bottom: 20px;
+        }
+
+        #menu-opcoes {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            width: 70%;
+            margin-bottom: 30px;
+        }
+
+        .opcao-btn {
+            background-color: #333;
+            color: #00ff00;
+            border: 2px solid #00ff00;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 16px;
+            font-family: 'Courier New', Courier, monospace;
+            width: 45%;
+            transition: background-color 0.1s;
+        }
+        
+        /* Dificuldade */
+        #dificuldade-opcoes {
+            margin-bottom: 20px;
+            padding: 10px;
+            border: 1px solid #00ff00;
+            width: 80%;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .dificuldade-btn {
+            padding: 8px 15px;
+            cursor: pointer;
+            background: #222;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+        }
+        .dificuldade-btn.selected {
+            background: #00ff00;
+            color: #000;
+            font-weight: bold;
+        }
+        .hardcore { border-color: #ff0000; color: #ff0000; }
+        .hardcore.selected { background: #ff0000; color: #000; }
+        
+        /* Classes Avançadas */
+        .avancada { color: #ff00ff; border-color: #ff00ff; }
+        .bloqueada { background-color: #111; color: #555; border-color: #555; cursor: not-allowed; }
+        .bloqueada:hover { background-color: #111 !important; }
+        .opcao-btn:hover:not(.bloqueada) { background-color: #00ff00; color: #1a1a1a; }
+
+        /* HUD: Painel de Informações do Jogador */
+        #hud-container {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 10;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 10px;
+            min-width: 200px;
+            font-size: 14px;
+        }
+        
+        /* Painel de Stats da Partida */
+        #stats-container {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 10;
+            color: #00ff00;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            min-width: 180px;
+            font-size: 14px;
+            border: 1px solid #00ff00;
+        }
+
+        /* Habilidade HUD */
+        #skill-hud {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border: 2px solid #ff00ff;
+            color: #fff;
+            display: none;
+            font-size: 14px;
+        }
+
+        #active-skill-display {
+            width: 120px;
+            height: 30px;
+            line-height: 30px;
+            text-align: center;
+            border: 2px solid #fff;
+            position: relative;
+        }
+        
+        #skill-cooldown-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(100, 0, 0, 0.8);
+            color: white;
+            line-height: 30px;
+            font-size: 14px;
+            font-weight: bold;
+            display: none;
+        }
+
+        /* Botões Flutuantes */
+        #top-buttons {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: none;
+        }
+        
+        .top-btn {
+            background-color: #cc0000;
+            color: #fff;
+            border: 2px solid #ff5555;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            margin-left: 5px;
+        }
+
+        .menu-btn {
+            background-color: #0033cc;
+            border-color: #0099ff;
+        }
+
+        /* Mensagem de Level Up (XP) */
+        #levelup-msg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 255, 0, 0.9);
+            color: #000;
+            padding: 20px;
+            border: 5px solid #fff;
+            z-index: 20;
+            display: none;
+            text-align: center;
+            width: 400px;
+        }
+        
+        /* Menu de Upgrade (Núcleo) */
+        #upgrade-menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(50, 50, 50, 0.95);
+            color: #fff;
+            padding: 20px;
+            border: 5px solid #ff00ff;
+            z-index: 20;
+            display: none;
+            text-align: center;
+            width: 450px;
+        }
+
+        .upgrade-option-btn {
+            background-color: #222;
+            color: #ff00ff;
+            border: 2px solid #ff00ff;
+            padding: 10px;
+            margin: 5px;
+            width: 100%;
+            box-sizing: border-box;
+            cursor: pointer;
+        }
+        .upgrade-option-btn:hover {
+            background-color: #ff00ff;
+            color: #000;
+        }
+
+        /* Inventário (Estilo Minecraft) */
+        #inventory-menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(80, 80, 80, 0.98);
+            color: #fff;
+            padding: 15px;
+            border: 5px solid #444;
+            z-index: 20;
+            display: none;
+            width: 500px; 
+            height: 400px;
+            box-sizing: border-box;
+            text-align: left;
+            font-family: 'Courier New', monospace; 
+        }
+
+        #inventory-slots {
+            display: grid;
+            grid-template-columns: 80px 1fr 80px;
+            gap: 20px;
+            margin-top: 10px;
+        }
+        
+        .slot-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .slot {
+            width: 64px;
+            height: 64px;
+            border: 3px solid #333;
+            background-color: #555;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        
+        .slot-title {
+            color: #aaa;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .item-icon {
+            width: 80%;
+            height: 80%;
+            background-color: #00ff00;
+            border: 2px solid #000;
+        }
+        
+        /* Efeito RGB para a Aura */
+        @keyframes rainbow-border {
+            0% { border-color: red; }
+            16% { border-color: orange; }
+            33% { border-color: yellow; }
+            50% { border-color: green; }
+            66% { border-color: blue; }
+            83% { border-color: indigo; }
+            100% { border-color: violet; }
+        }
+
+        #aura-slot .item-icon {
+            animation: rainbow-border 1s linear infinite;
+        }
+
+        #player-stats-display {
+            border: 1px solid #333;
+            padding: 10px;
+            height: 100%;
+            overflow-y: auto;
+            background-color: #666;
+        }
+        /* Mobile: Ajusta o tamanho do menu para caber na tela */
+        @media (max-width: 1000px) {
+            #menu-selecao {
+                width: 95vw;
+                height: 95vh;
+                padding: 10px;
+                box-sizing: border-box;
+            }
+            .class-selection {
+                flex-direction: column;
+                gap: 5px;
+            }
+            .opcao-btn {
+                width: 80%;
+            }
+            #dificuldade-opcoes {
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div id="menu-selecao">
+            <h1>RPG PIXELADO ESTÁVEL</h1>
+            <div id="dificuldade-opcoes">
+                <h2>Selecione a Dificuldade:</h2>
+                <button class="dificuldade-btn" data-mult="0.6" data-interval="4000">Treino</button>
+                <button class="dificuldade-btn selected" data-mult="0.8" data-interval="3500">Fácil</button>
+                <button class="dificuldade-btn" data-mult="1.0" data-interval="2500">Médio</button>
+                <button class="dificuldade-btn" data-mult="1.5" data-interval="1500">Difícil</button>
+                <button class="dificuldade-btn hardcore" data-mult="2.0" data-interval="1000">HARDCORE</button>
+            </div>
+            
+            <p>Selecione sua classe:</p>
+            <div id="menu-opcoes">
+                <button class="opcao-btn" data-classe="Mago">Mago</button>
+                <button class="opcao-btn" data-classe="Bruxa">Bruxa</button>
+                <button class="opcao-btn" data-classe="Zumbi">Zumbi</button>
+                <button class="opcao-btn" data-classe="Decodificado">Decodificado</button>
+                
+                <button class="opcao-btn avancada" data-classe="Guerreiro Glitch" data-req-level="5">
+                    Guerreiro Glitch
+                </button>
+                <button class="opcao-btn avancada" data-classe="Arcano Omega" data-req-level="5">
+                    Arcano Omega
+                </button>
+            </div>
+            <p style="margin-top: 30px; color: #aaa;">**ESPAÇO** usa Habilidade. **E** Menu de Núcleo. **TAB** Inventário.</p>
+        </div>
+        
+        <canvas id="gameCanvas" width="874" height="657" style="display:none;"></canvas>
+
+        <div id="hud-container" style="display:none;">
+            <span id="info-classe"></span>
+        </div>
+        
+        <div id="stats-container" style="display:none;">
+            <span id="info-stats"></span>
+        </div>
+        
+        <div id="skill-hud">
+            HABILIDADE (ESPAÇO):
+            <div id="active-skill-display">
+                <span id="skill-name">Nenhuma</span>
+                <div id="skill-cooldown-overlay"></div>
+            </div>
+        </div>
+        
+        <div id="top-buttons">
+            <button class="top-btn menu-btn" id="menu-button" onclick="showMainMenu()">
+                MENU
+            </button>
+            <button class="top-btn" id="bug-button" onclick="analyzeBug()">
+                BUG (IA)
+            </button>
+        </div>
+
+        <div id="levelup-msg">
+            <h2>LEVEL UP! <span id="current-level-display"></span></h2>
+            <p id="level-msg-text">Escolha sua melhoria de Level:</p>
+            <div id="upgrade-opcoes">
+                <button onclick="applyUpgrade('HP')">+ Vida (HP)</button>
+                <button onclick="applyUpgrade('DAMAGE')">+ Dano</button>
+                <button onclick="applyUpgrade('SPEED')">+ Velocidade</button>
+            </div>
+            
+            <button id="unlock-class-btn" style="display:none;" onclick="showClassUnlock()">
+                Desbloquear Classes Avançadas
+            </button>
+        </div>
+
+        <div id="upgrade-menu">
+            <h2>COMPRA DE MELHORIAS (Núcleos: <span id="nucleos-count">0</span>)</h2>
+            <p style="color: #ccc;">Melhorias permanentes de Stats - Inspirado em Brotato.</p>
+            
+            <button class="upgrade-option-btn" data-cost="5" data-type="SHOT_DELAY">
+                REDUZIR DELAY DE TIRO (-10ms) [Custo: 5 Núcleos]
+            </button>
+            <button class="upgrade-option-btn" data-cost="10" data-type="DAMAGE_PERM">
+                AUMENTAR DANO PERMANENTE (+5) [Custo: 10 Núcleos]
+            </button>
+            <button class="upgrade-option-btn" data-cost="8" data-type="PROJECTILE_COUNT">
+                AUMENTAR PROJÉTEIS POR TIRO (+1) [Custo: 8 Núcleos]
+            </button>
+            <button class="upgrade-option-btn" data-cost="15" data-type="MAX_HP">
+                AUMENTAR VIDA MÁXIMA (+50) [Custo: 15 Núcleos]
+            </button>
+            
+            <button class="upgrade-option-btn" data-cost="3" data-type="SPEED_MOVE">
+                AUMENTAR VEL. MOVIMENTO (+0.1) [Custo: 3 Núcleos]
+            </button>
+
+            <button style="margin-top: 15px;" onclick="continueGame()">VOLTAR AO JOGO</button>
+        </div>
+
+        <div id="inventory-menu">
+            <h2>INVENTÁRIO (TAB)</h2>
+            
+            <div id="inventory-slots">
+                <div class="slot-container">
+                    <div class="slot-title">AMULETO</div>
+                    <div id="amulet-slot" class="slot" title="Slot para Amuleto Comum">
+                        </div>
+                </div>
+
+                <div id="player-stats-display">
+                    <h3>ESTATÍSTICAS DETALHADAS</h3>
+                    <p id="inv-stats-text">Carregando...</p>
+                </div>
+
+                <div class="slot-container">
+                    <div class="slot-title">AURA (LENDÁRIA)</div>
+                    <div id="aura-slot" class="slot" title="Slot para Aura Lendária">
+                        </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // JAVASCRIPT EMBUTIDO: Lógica do Jogo
+        
+        // CORREÇÃO CRÍTICA: Variáveis declaradas como LET/VAR para serem definidas DEPOIS.
+        let CANVAS;
+        let CTX;
+        let GAME_WIDTH;
+        let GAME_HEIGHT;
+        const TILE_SIZE = 40;
+
+        // --- CONFIGURAÇÕES DO JOGO ---
+        const INIMIGOS_PARA_BOSS = 10;
+        const FASES_MAX = 5; 
+        const REQUIRED_LEVEL_FOR_ADVANCED_CLASSES = 5;
+        const OBSTACLE_COLOR = '#8b4513'; 
+        const PROJECTILE_SPREAD_ANGLE = 0.1; 
+
+        // Variáveis de Dificuldade (Padrão para Fácil)
+        let difficultyMultiplier = 0.8; 
+        let enemySpawnInterval = 3500; 
+        let currentDifficultyName = 'Fácil';
+
+        // NOVO: Coordenadas dos Obstáculos (ajustadas para o novo tamanho, a serem definidas em startGame)
+        let OBSTACLES = []; 
+
+        const CORES = {
+            MAGO: '#1e90ff', BRUXA: '#8b008b', ZUMBI: '#3cb371', DECODIFICADO: '#00ff00', 
+            GUERREIRO_GLITCH: '#ff00ff', ARCANO_OMEGA: '#ffd700', 
+            INIMIGO: '#ccc', BOSS: '#ff0000', 
+            CHAO: '#1a1a1a', GRADE: '#333333',
+            PROJETIL: '#ff8c00', VIDA_VERDE: '#00aa00', VIDA_VERMELHO: '#550000',
+            ITEM_HP: '#ffb6c1', ITEM_DMG: '#ffd700', ITEM_SHIELD: '#87ceeb',
+            NUCLEO: '#9370db', 
+            AMULETO: '#cd7f32',
+            AURA: 'rgb(255, 0, 255)' 
+        };
+
+        let jogador = null;
+        let inimigos = [];
+        let projeteis = [];
+        let itens = [];
+        let keys = {};
+        let mousePos = { x: 0, y: 0 };
+        let lastShotTime = 0;
+        let enemiesDefeated = 0;
+        let bossesDefeated = 0;
+        let currentZone = 1; 
+        let isBossActive = false;
+        let lastSpawnTime = 0;
+        let isGameRunning = false;
+        let gameFrameId;
+        let classesUnlocked = false;
+        let isInventoryOpen = false; 
+
+        let damageBoostTimer = 0;
+        let shieldTimer = 0;
+        let lastSkillTime = 0;
+        let nucleosColetados = 0;
+        
+        let equipamento = {
+            amulet: null,
+            aura: null    
+        };
+        let itemDroppedThisRun = {
+            amulet: false,
+            aura: false
+        };
+        
+        let activeSkill = null;
+        let activeSkillCooldown = 0; 
+        let skillEffectTimer = 0; 
+        let rgbColor = 0; 
+
+
+        // --- ENTIDADES (Não alteradas) ---
+        
+        class BaseEntity {
+            constructor(x, y, w, h, cor, maxHp) {
+                this.x = x; this.y = y; this.w = w; this.h = h;
+                this.cor = cor;
+                this.maxHp = maxHp;
+                this.hp = maxHp;
+                this.isDead = false;
+            }
+
+            drawHpBar(ctx) {
+                const barWidth = this.w;
+                const barHeight = 4;
+                const hpRatio = this.hp / this.maxHp;
+                
+                ctx.fillStyle = CORES.VIDA_VERMELHO;
+                ctx.fillRect(this.x, this.y - barHeight - 2, barWidth, barHeight);
+                
+                ctx.fillStyle = CORES.VIDA_VERDE;
+                ctx.fillRect(this.x, this.y - barHeight - 2, barWidth * hpRatio, barHeight);
+            }
+        }
+        
+        class Projetil {
+            constructor(x, y, angle, damage, isSkill = false, speed = 15) {
+                this.x = x; this.y = y; 
+                this.w = isSkill ? 10 : 5; this.h = isSkill ? 10 : 5;
+                this.damage = damage;
+                this.speed = speed;
+                this.alive = true;
+                this.isSkill = isSkill;
+                this.cor = isSkill ? CORES.MAGO : CORES.PROJETIL;
+                this.vx = Math.cos(angle) * this.speed;
+                this.vy = Math.sin(angle) * this.speed;
+                if (isSkill) { setTimeout(() => this.alive = false, 500); }
+            }
+            draw() { 
+                CTX.fillStyle = this.cor; 
+                CTX.fillRect(this.x - this.w/2, this.y - this.h/2, this.w, this.h); 
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < -50 || this.x > GAME_WIDTH + 50 || this.y < -50 || this.y > GAME_HEIGHT + 50) {
+                    this.alive = false;
+                }
+
+                // Colisão com Obstáculos (Apenas se estiver em Hardcore)
+                if (currentDifficultyName === 'HARDCORE') {
+                    for (const obstacle of OBSTACLES) {
+                        if (checkCollision(this, obstacle)) {
+                            this.alive = false; // Projétil é destruído
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        class Personagem extends BaseEntity {
+            constructor(x, y, classe) {
+                super(x, y, TILE_SIZE, TILE_SIZE, CORES[classe.toUpperCase().replace(/\s/g, '_')], 0);
+                this.classe = classe;
+                this.level = 1;
+                this.xp = 0;
+                this.xpToNextLevel = 100;
+                this.projectileCount = 1; // Base de projéteis por tiro
+
+                switch (classe) {
+                    case 'Mago': this.maxHp = 80; this.speed = 2.5; this.shotDelay = 250; this.damage = 30; break;
+                    case 'Bruxa': this.maxHp = 100; this.speed = 2.0; this.shotDelay = 150; this.damage = 15; break;
+                    case 'Zumbi': this.maxHp = 150; this.speed = 1.5; this.shotDelay = 400; this.damage = 40; break;
+                    case 'Decodificado': this.maxHp = 60; this.speed = 4.0; this.shotDelay = 100; this.damage = 20; break;
+                    case 'Guerreiro Glitch': this.maxHp = 300; this.speed = 2.0; this.shotDelay = 500; this.damage = 50; break;
+                    case 'Arcano Omega': this.maxHp = 40; this.speed = 3.0; this.shotDelay = 50; this.damage = 45; break;
+                }
+                this.hp = this.maxHp;
+                
+                this.baseDamage = this.damage;
+                this.baseShotDelay = this.shotDelay;
+                this.baseSpeed = this.speed;
+                this.baseProjectileCount = this.projectileCount;
+
+                activeSkill = SKILL_DATA[this.classe];
+                activeSkillCooldown = activeSkill.cooldown;
+                lastSkillTime = Date.now() - activeSkill.cooldown;
+            }
+
+            draw() {
+                // Desenha a Aura RGB se estiver equipada
+                if (equipamento.aura === 'Aura RGB') {
+                    rgbColor = (rgbColor + 5) % 360; 
+                    CTX.strokeStyle = `hsl(${rgbColor}, 100%, 50%)`;
+                    CTX.lineWidth = 5;
+                    CTX.strokeRect(this.x - 2, this.y - 2, this.w + 4, this.h + 4);
+                }
+
+                CTX.fillStyle = this.cor;
+                CTX.fillRect(this.x, this.y, this.w, this.h);
+                CTX.fillStyle = '#fff';
+                CTX.fillRect(this.x + 10, this.y + 10, 20, 20);
+                
+                if (shieldTimer > 0 || skillEffectTimer > 0) { 
+                    CTX.strokeStyle = skillEffectTimer > 0 ? CORES.ARCANO_OMEGA : CORES.ITEM_SHIELD;
+                    CTX.lineWidth = 5;
+                    CTX.strokeRect(this.x - 2, this.y - 2, this.w + 4, this.h + 4);
+                }
+                this.drawHpBar(CTX);
+            }
+
+            update() {
+                if (!isGameRunning) return; 
+                
+                // Aplica bônus de equipamento na velocidade
+                let finalSpeed = this.baseSpeed;
+                if (equipamento.aura === 'Aura RGB') {
+                    finalSpeed *= 1.05; // +5% de velocidade
+                }
+                this.speed = finalSpeed;
+                
+                const currentSpeed = this.speed;
+                let newX = this.x;
+                let newY = this.y;
+
+                if (keys['w']) newY -= currentSpeed;
+                if (keys['s']) newY += currentSpeed;
+                if (keys['a']) newX -= currentSpeed;
+                if (keys['d']) newX += currentSpeed;
+
+                // Limite do mapa
+                newX = Math.max(0, Math.min(newX, GAME_WIDTH - this.w));
+                newY = Math.max(0, Math.min(newY, GAME_HEIGHT - this.h));
+                
+                // Colisão do Jogador com Obstáculos
+                if (currentDifficultyName === 'HARDCORE') {
+                    const tempPlayer = { ...this, x: newX, y: newY };
+                    let collisionX = false;
+                    let collisionY = false;
+                    
+                    for (const obstacle of OBSTACLES) {
+                        if (checkCollision({ ...tempPlayer, y: this.y }, obstacle)) collisionX = true;
+                        if (checkCollision({ ...tempPlayer, x: this.x }, obstacle)) collisionY = true;
+                    }
+
+                    if (!collisionX) this.x = newX;
+                    if (!collisionY) this.y = newY;
+                } else {
+                    this.x = newX;
+                    this.y = newY;
+                }
+            }
+
+            gainXP(amount) {
+                this.xp += amount;
+                if (this.xp >= this.xpToNextLevel) {
+                    this.levelUp();
+                }
+            }
+
+            levelUp() {
+                isGameRunning = false;
+                this.level++;
+                this.xp -= this.xpToNextLevel;
+                this.xpToNextLevel = Math.floor(this.xpToNextLevel * 1.5);
+                
+                document.getElementById('current-level-display').textContent = `Nível ${this.level}!`;
+                document.getElementById('level-msg-text').textContent = "Escolha sua melhoria de Level:";
+                document.getElementById('upgrade-opcoes').style.display = 'block';
+                
+                if (this.level >= REQUIRED_LEVEL_FOR_ADVANCED_CLASSES && !classesUnlocked) {
+                    document.getElementById('unlock-class-btn').style.display = 'block';
+                } else {
+                    document.getElementById('unlock-class-btn').style.display = 'none';
+                }
+                
+                document.getElementById('levelup-msg').style.display = 'block';
+            }
+        }
+        
+        class Inimigo extends BaseEntity {
+            constructor(isBoss = false) {
+                const size = isBoss ? TILE_SIZE * 2 : TILE_SIZE * 0.8;
+                
+                // Escala o HP com a FASE atual
+                const phaseMultiplier = 1 + (currentZone - 1) * 0.15; 
+                
+                const baseHp = isBoss ? 500 : 30;
+                const baseDamage = isBoss ? 20 : 10;
+                
+                const hp = baseHp * (bossesDefeated + 1) * difficultyMultiplier * phaseMultiplier;
+                const damage = baseDamage * difficultyMultiplier * phaseMultiplier;
+                
+                const speed = isBoss ? 0.7 : 1.0; 
+                const cor = isBoss ? CORES.BOSS : CORES.INIMIGO;
+                
+                super(0, 0, size, size, cor, hp);
+                this.originalSpeed = speed;
+                this.speed = speed;
+                this.damage = damage;
+                this.isBoss = isBoss;
+                
+                // Spawn aleatório fora dos limites do mapa
+                if (Math.random() < 0.5) {
+                    this.x = Math.random() < 0.5 ? -this.w : GAME_WIDTH;
+                    this.y = Math.random() * GAME_HEIGHT;
+                } else {
+                    this.x = Math.random() * GAME_WIDTH;
+                    this.y = Math.random() < 0.5 ? -this.h : GAME_HEIGHT;
+                }
+            }
+            
+            draw() {
+                CTX.fillStyle = this.cor;
+                CTX.fillRect(this.x, this.y, this.w, this.h);
+                CTX.fillStyle = '#000';
+                CTX.fillRect(this.x + this.w * 0.2, this.y + this.h * 0.2, this.w * 0.1, this.h * 0.1);
+                CTX.fillRect(this.x + this.w * 0.7, this.y + this.h * 0.2, this.w * 0.1, this.h * 0.1);
+                this.drawHpBar(CTX);
+            }
+
+            update() {
+                if (!isGameRunning) return;
+                
+                const dx = jogador.x - this.x;
+                const dy = jogador.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist > 0) {
+                    this.x += (dx / dist) * this.speed;
+                    this.y += (dy / dist) * this.speed;
+                }
+            }
+        }
+        
+        // --- FUNÇÕES DE CONTROLE E UI ---
+        
+        // Habilidades (mantido o padrão, mas customizável)
+        const SKILL_DATA = {
+            Mago: { name: "BOLA DE FOGO", cooldown: 5000, effectTime: 0 },
+            Bruxa: { name: "DRENAGEM", cooldown: 8000, effectTime: 0 },
+            Zumbi: { name: "REGENERAÇÃO", cooldown: 10000, effectTime: 3000 },
+            Decodificado: { name: "TELEPORTE", cooldown: 4000, effectTime: 0 },
+            'Guerreiro Glitch': { name: "ESMAGAR", cooldown: 7000, effectTime: 0 },
+            'Arcano Omega': { name: "OVERLOAD", cooldown: 12000, effectTime: 3000 }
+        };
+
+        function getFinalDamage() {
+             let finalDamage = jogador.baseDamage + (damageBoostTimer > 0 ? 20 : 0) + (skillEffectTimer > 0 ? 50 : 0);
+             
+             // Aplica bônus do Amuleto
+             if (equipamento.amulet === 'Amuleto Simples') {
+                 finalDamage += 10;
+             }
+             // Aplica bônus da Aura
+             if (equipamento.aura === 'Aura RGB') {
+                 finalDamage += 5;
+             }
+             
+             return finalDamage;
+        }
+
+        function updateHud() {
+             if (!jogador) return;
+            
+            const currentDamage = getFinalDamage(); 
+            const skillCooldownLeft = Math.max(0, lastSkillTime + activeSkillCooldown - Date.now());
+
+            // --- HUD Lateral (Jogador Stats) ---
+            document.getElementById('info-classe').innerHTML = 
+                `**CLASSE: ${jogador.classe.toUpperCase()}** (Nível ${jogador.level})<br>` +
+                `XP: ${jogador.xp.toFixed(0)}/${jogador.xpToNextLevel}<br>` +
+                `<span style='color:${CORES.NUCLEO};'>NÚCLEOS: ${nucleosColetados}</span><br>` +
+                `<hr style="border-color:#555;">` +
+                `HP: ${jogador.hp.toFixed(0)}/${jogador.maxHp} | Dano: ${currentDamage.toFixed(0)}<br>` +
+                `Vel: ${jogador.speed.toFixed(1)} | Delay: ${jogador.shotDelay}ms<br>` +
+                `Projéteis/Tiro: ${jogador.projectileCount}<br>` + 
+                `<hr style="border-color:#555;">` +
+                (damageBoostTimer > 0 ? `<span style='color:${CORES.ITEM_DMG};'>DANO BOOST: ${Math.ceil(damageBoostTimer/1000)}s</span><br>` : '') +
+                (shieldTimer > 0 ? `<span style='color:${CORES.ITEM_SHIELD};'>ESCUDO: ${Math.ceil(shieldTimer/1000)}s</span><br>` : '');
+            
+            // --- HUD de Stats da Partida ---
+            document.getElementById('info-stats').innerHTML = 
+                 `<span style="color:#fff;">**ESPECIFICAÇÕES DA PARTIDA**</span><br>` +
+                 `<hr style="border-color:#00ff00;">` +
+                 `DIFICULDADE: <span style="color: ${currentDifficultyName === 'HARDCORE' ? CORES.BOSS : CORES.DECODIFICADO}">${currentDifficultyName}</span><br>` +
+                 `Inimigos p/ Chefe: ${enemiesDefeated}/${INIMIGOS_PARA_BOSS}<br>` +
+                 `Chefes Mortos: ${bossesDefeated}<br>` +
+                 `FASE/ZONA ATUAL: <span style="font-weight:bold; color: yellow;">${currentZone} / ${FASES_MAX}</span>`;
+                 
+             if (isBossActive) {
+                const boss = inimigos.find(e => e.isBoss);
+                if (boss) {
+                     document.getElementById('info-stats').innerHTML += `<br><span style='color:${CORES.BOSS}; font-weight:bold;'>!!! CHEFE HP: ${boss.hp.toFixed(0)}</span>`;
+                }
+            }
+            
+            document.getElementById('nucleos-count').textContent = nucleosColetados;
+
+            // --- HUD de Skill ---
+            const skillNameDisplay = document.getElementById('skill-name');
+            const cooldownOverlay = document.getElementById('skill-cooldown-overlay');
+            
+            skillNameDisplay.textContent = activeSkill ? activeSkill.name.toUpperCase() : 'NENHUMA';
+            
+            if (skillCooldownLeft > 0) {
+                cooldownOverlay.style.display = 'block';
+                cooldownOverlay.style.height = `${(skillCooldownLeft / activeSkillCooldown) * 100}%`;
+                cooldownOverlay.textContent = `${Math.ceil(skillCooldownLeft / 1000)}s`;
+            } else {
+                cooldownOverlay.style.display = 'none';
+            }
+        }
+        
+        // Atualiza o conteúdo do Inventário
+        window.updateInventory = function() {
+            if (!jogador) return;
+
+            // --- Amuleto Slot ---
+            const amuletSlot = document.getElementById('amulet-slot');
+            amuletSlot.innerHTML = ''; 
+            if (equipamento.amulet) {
+                amuletSlot.title = `${equipamento.amulet}: +10 Dano.`;
+                const icon = document.createElement('div');
+                icon.className = 'item-icon';
+                icon.style.backgroundColor = CORES.AMULETO;
+                amuletSlot.appendChild(icon);
+            }
+
+            // --- Aura Slot ---
+            const auraSlot = document.getElementById('aura-slot');
+            auraSlot.innerHTML = ''; 
+            const hasAura = equipamento.aura === 'Aura RGB';
+            if (hasAura) {
+                // Descrição do bônus
+                auraSlot.title = `${equipamento.aura}: +5% Velocidade e +5 Dano.`; 
+                const icon = document.createElement('div');
+                icon.className = 'item-icon';
+                icon.id = 'aura-icon';
+                icon.style.backgroundColor = CORES.AURA; 
+                auraSlot.appendChild(icon);
+            }
+            
+            // --- Stats Detalhados ---
+            const invStats = document.getElementById('inv-stats-text');
+            const finalDamage = getFinalDamage();
+            
+            const auraText = hasAura ? `(+5% Vel. / +5 Dano Aura)` : ''; 
+            const speedMultiplier = hasAura ? ' (x1.05 Aura)' : '';
+            
+            invStats.innerHTML = 
+                `**Classe:** ${jogador.classe}<br>` +
+                `**Nível:** ${jogador.level}<br><br>` +
+                `**Dano Base:** ${jogador.baseDamage} ${auraText}<br>` +
+                `**Dano Total:** ${finalDamage}<br>` +
+                `**HP Máximo:** ${jogador.maxHp}<br>` +
+                `**Velocidade Base:** ${jogador.baseSpeed.toFixed(1)} ${speedMultiplier}<br>` +
+                `**Velocidade Atual:** ${jogador.speed.toFixed(1)}<br>` +
+                `**Delay de Tiro:** ${jogador.baseShotDelay}ms<br>` +
+                `**Projéteis/Tiro:** ${jogador.projectileCount}<br>` + 
+                `<hr>` +
+                `**Amuleto:** ${equipamento.amulet || 'Nenhum'}<br>` +
+                `**Aura Lendária:** <span style="color:${hasAura ? 'yellow' : 'red'};">${equipamento.aura || 'Nenhuma'}</span>`;
+        }
+        
+        window.toggleInventory = function() {
+            if (!jogador) return;
+
+            isInventoryOpen = !isInventoryOpen;
+            const invMenu = document.getElementById('inventory-menu');
+            
+            if (isInventoryOpen) {
+                if (document.getElementById('levelup-msg').style.display === 'block' || document.getElementById('upgrade-menu').style.display === 'flex') {
+                    isInventoryOpen = false; 
+                    return;
+                }
+                
+                isGameRunning = false;
+                updateInventory();
+                invMenu.style.display = 'flex';
+            } else {
+                invMenu.style.display = 'none';
+                isGameRunning = true;
+                requestAnimationFrame(gameLoop);
+            }
+        }
+        
+        window.fireProjectile = function() {
+            if (!jogador || !isGameRunning) return;
+
+            const now = Date.now();
+            if (now - lastShotTime > jogador.shotDelay) {
+                // Ajusta as coordenadas do mouse para o centro do jogador para cálculo de ângulo
+                const dx = mousePos.x - (jogador.x + jogador.w / 2);
+                const dy = mousePos.y - (jogador.y + jogador.h / 2);
+                let baseAngle = Math.atan2(dy, dx);
+                
+                const currentDamage = getFinalDamage();
+                
+                // Lógica de Multi-Tiro (Spread Shot)
+                const numProjectiles = jogador.projectileCount;
+                
+                for (let i = 0; i < numProjectiles; i++) {
+                    let angleOffset = 0;
+                    if (numProjectiles > 1) {
+                        // Calcula o desvio de ângulo para o spread
+                        const totalSpread = (numProjectiles - 1) * PROJECTILE_SPREAD_ANGLE;
+                        angleOffset = (i * PROJECTILE_SPREAD_ANGLE) - (totalSpread / 2);
+                    }
+                    
+                    const finalAngle = baseAngle + angleOffset;
+
+                    projeteis.push(new Projetil(
+                        jogador.x + jogador.w / 2, jogador.y + jogador.h / 2, finalAngle, currentDamage
+                    ));
+                }
+
+                lastShotTime = now;
+            }
+        }
+        
+        window.castActiveSkill = function() {
+            if (!jogador || !activeSkill || Date.now() - lastSkillTime < activeSkillCooldown) return;
+            
+            lastSkillTime = Date.now();
+
+            switch (jogador.classe) {
+                case 'Mago': // BOLA DE FOGO (Tiro de Habilidade)
+                    const dx = mousePos.x - (jogador.x + jogador.w / 2);
+                    const dy = mousePos.y - (jogador.y + jogador.h / 2);
+                    const angle = Math.atan2(dy, dx);
+                    projeteis.push(new Projetil(
+                        jogador.x + jogador.w / 2, jogador.y + jogador.h / 2, angle, getFinalDamage() * 3, true
+                    ));
+                    break;
+                case 'Bruxa': // DRENAGEM (Dano em Área e Cura)
+                    inimigos.forEach(e => {
+                        const dist = Math.sqrt(Math.pow(e.x - jogador.x, 2) + Math.pow(e.y - jogador.y, 2));
+                        if (dist < 150) { 
+                            e.hp -= getFinalDamage() * 0.5;
+                            jogador.hp = Math.min(jogador.maxHp, jogador.hp + 5);
+                        }
+                    });
+                    break;
+                case 'Zumbi': // REGENERAÇÃO (Cura e Escudo)
+                    jogador.hp = Math.min(jogador.maxHp, jogador.hp + 50);
+                    shieldTimer = 3000;
+                    break;
+                case 'Decodificado': // TELEPORTE
+                    let targetX = mousePos.x - jogador.w / 2;
+                    let targetY = mousePos.y - jogador.h / 2;
+                    // Garante que o teleporte não saia do mapa
+                    jogador.x = Math.max(0, Math.min(targetX, GAME_WIDTH - jogador.w));
+                    jogador.y = Math.max(0, Math.min(targetY, GAME_HEIGHT - jogador.h));
+                    break;
+                case 'Guerreiro Glitch': // ESMAGAR (Dano corpo-a-corpo em área)
+                    inimigos.forEach(e => {
+                        const dist = Math.sqrt(Math.pow(e.x - jogador.x, 2) + Math.pow(e.y - jogador.y, 2));
+                        if (dist < 100) { 
+                            e.hp -= getFinalDamage() * 4;
+                        }
+                    });
+                    break;
+                case 'Arcano Omega': // OVERLOAD (Bônus de dano temporário)
+                    skillEffectTimer = 3000;
+                    break;
+            }
+        }
+
+        function spawnInimigos() {
+            if (!isGameRunning || isBossActive) return;
+
+            const now = Date.now();
+            // Aumenta a frequência de spawn de acordo com a fase
+            const effectiveSpawnInterval = enemySpawnInterval - (currentZone - 1) * 100;
+
+            if (now - lastSpawnTime > effectiveSpawnInterval) {
+                inimigos.push(new Inimigo());
+                lastSpawnTime = now;
+                
+                if (enemySpawnInterval > 1000) {
+                    enemySpawnInterval -= 5;
+                }
+            }
+        }
+        
+        function checkBossStatus() {
+            if (!isBossActive && enemiesDefeated >= INIMIGOS_PARA_BOSS) {
+                isBossActive = true;
+                inimigos.push(new Inimigo(true));
+                alert(`O CHEFÃO DA FASE ${currentZone} APARECEU!`);
+            }
+        }
+        
+        // --- FUNÇÕES AUXILIARES ---
+        
+        window.applyUpgrade = function(type) {
+            if (!jogador) return;
+            
+            document.getElementById('levelup-msg').style.display = 'none';
+            
+            switch(type) {
+                case 'HP':
+                    jogador.maxHp += 20;
+                    jogador.hp = Math.min(jogador.maxHp, jogador.hp + 20);
+                    break;
+                case 'DAMAGE':
+                    jogador.baseDamage += 5;
+                    jogador.damage = getFinalDamage(); 
+                    break;
+                case 'SPEED':
+                    jogador.baseSpeed += 0.3;
+                    jogador.speed = jogador.baseSpeed;
+                    break;
+            }
+            
+            isGameRunning = true;
+            requestAnimationFrame(gameLoop);
+        }
+        
+        window.showUpgradeMenu = function() {
+            if (!isGameRunning) return; 
+            
+            isGameRunning = false;
+            document.getElementById('upgrade-menu').style.display = 'flex';
+            document.getElementById('nucleos-count').textContent = nucleosColetados;
+        }
+
+        window.applyNucleoUpgrade = function(cost, type) {
+            if (!jogador) return;
+
+            if (nucleosColetados >= cost) {
+                nucleosColetados -= cost;
+                
+                switch(type) {
+                    case 'SHOT_DELAY':
+                        jogador.baseShotDelay = Math.max(50, jogador.baseShotDelay - 10);
+                        jogador.shotDelay = jogador.baseShotDelay;
+                        break;
+                    case 'DAMAGE_PERM':
+                        jogador.baseDamage += 5;
+                        jogador.damage = getFinalDamage(); 
+                        break;
+                    case 'PROJECTILE_COUNT': 
+                        jogador.baseProjectileCount += 1;
+                        jogador.projectileCount = jogador.baseProjectileCount;
+                        break;
+                    case 'MAX_HP':
+                        jogador.maxHp += 50;
+                        jogador.hp = Math.min(jogador.maxHp, jogador.hp + 50);
+                        break;
+                    case 'SPEED_MOVE':
+                        jogador.baseSpeed += 0.1;
+                        jogador.speed = jogador.baseSpeed;
+                        break;
+                }
+                document.getElementById('nucleos-count').textContent = nucleosColetados;
+                alert(`Upgrade aplicado! Novo ${type} em efeito.`);
+            } else {
+                alert("Núcleos insuficientes!");
+            }
+        }
+        
+        window.continueGame = function() {
+            document.getElementById('upgrade-menu').style.display = 'none';
+            isGameRunning = true;
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.showClassUnlock = function() {
+            classesUnlocked = true;
+            localStorage.setItem('classesUnlocked', 'true');
+            document.getElementById('unlock-class-btn').style.display = 'none';
+            document.getElementById('level-msg-text').textContent = "Classes avançadas disponíveis no Menu Principal! Continue aprimorando seu personagem atual:";
+            setupMenu(); 
+        }
+
+        function drawGrid() {
+            CTX.strokeStyle = CORES.GRADE; CTX.lineWidth = 1;
+            for (let x = 0; x < GAME_WIDTH; x += TILE_SIZE) { CTX.beginPath(); CTX.moveTo(x, 0); CTX.lineTo(x, GAME_HEIGHT); CTX.stroke(); }
+            for (let y = 0; y < GAME_HEIGHT; y += TILE_SIZE) { CTX.beginPath(); CTX.moveTo(0, y); CTX.lineTo(GAME_WIDTH, y); CTX.stroke(); }
+        }
+        
+        function checkCollision(obj1, obj2) { 
+            return obj1.x < obj2.x + obj2.w && obj1.x + obj1.w > obj2.x && obj1.y < obj2.y + obj2.h && obj1.y + obj1.h > obj2.y; 
+        }
+        
+        // Desenha os obstáculos (Apenas em Hardcore)
+        function drawObstacles() {
+            if (currentDifficultyName !== 'HARDCORE') return;
+            
+            CTX.fillStyle = OBSTACLE_COLOR;
+            CTX.strokeStyle = '#555';
+            CTX.lineWidth = 3;
+            
+            OBSTACLES.forEach(obs => {
+                CTX.fillRect(obs.x, obs.y, obs.w, obs.h);
+                CTX.strokeRect(obs.x, obs.y, obs.w, obs.h);
+            });
+        }
+        
+        function spawnItem(x, y, isBossDrop = false) {
+            class Item {
+                constructor(x, y, type) {
+                    this.x = x; this.y = y; this.w = 20; this.h = 20;
+                    this.type = type; this.alive = true; this.cor = CORES[`ITEM_${type}`] || CORES[type]; 
+                    if (type === 'NUCLEO' || type === 'AMULETO' || type === 'AURA') {
+                         this.cor = CORES[type];
+                    }
+                }
+                draw() {
+                    CTX.fillStyle = this.cor; CTX.fillRect(this.x, this.y, this.w, this.h);
+                    CTX.fillStyle = '#000'; CTX.font = '10px Courier New'; CTX.textAlign = 'center';
+                    if (this.type === 'HP') CTX.fillText('+', this.x + 10, this.y + 14);
+                    if (this.type === 'DAMAGE') CTX.fillText('D', this.x + 10, this.y + 14);
+                    if (this.type === 'SHIELD') CTX.fillText('S', this.x + 10, this.y + 14);
+                    if (this.type === 'NUCLEO') { CTX.fillStyle = '#fff'; CTX.fillText('N', this.x + 10, this.y + 14); }
+                    if (this.type === 'AMULETO') { CTX.fillStyle = '#000'; CTX.fillText('A', this.x + 10, this.y + 14); }
+                    if (this.type === 'AURA') { CTX.fillStyle = '#fff'; CTX.fillText('L', this.x + 10, this.y + 14); } 
+                }
+            }
+
+            if (isBossDrop) {
+                if (currentZone < FASES_MAX && Math.random() < 0.2) {
+                    itens.push(new Item(x, y, 'NUCLEO'));
+                }
+                
+                if (Math.random() < 0.8 && !itemDroppedThisRun.aura) {
+                    itens.push(new Item(x, y + 10, 'AURA'));
+                    itemDroppedThisRun.aura = true;
+                    return; 
+                }
+            }
+            
+            const r = Math.random();
+            if (r < 0.40) { 
+                itens.push(new Item(x + 5, y - 5, 'NUCLEO')); 
+            }
+            
+            if (r < 0.15) {
+                const types = ['HP', 'DAMAGE', 'SHIELD'];
+                const randomType = types[Math.floor(Math.random() * types.length)];
+                itens.push(new Item(x, y, randomType));
+            }
+            
+            if (r < 0.05 && !itemDroppedThisRun.amulet) {
+                itens.push(new Item(x - 5, y + 5, 'AMULETO'));
+                itemDroppedThisRun.amulet = true;
+            }
+        }
+        
+        function changeZone() {
+            if (currentZone >= FASES_MAX) {
+                // FIM DO JOGO / LOOP DE DIFICULDADE MÁXIMA
+                alert("Você completou a última fase! A dificuldade será mantida no máximo.");
+            } else {
+                 currentZone++;
+                 alert(`INICIANDO FASE ${currentZone}! A dificuldade aumentou.`);
+            }
+
+            const zoneIndex = (currentZone - 1) % 2; // Alterna cores a cada 2 zonas
+            if (zoneIndex === 0) {
+                CORES.CHAO = '#1a1a1a'; CORES.GRADE = '#333333';
+                document.getElementById('game-container').style.borderColor = CORES.DECODIFICADO;
+                document.getElementById('game-container').style.boxShadow = `0 0 15px ${CORES.DECODIFICADO}`;
+            } else if (zoneIndex === 1) { 
+                CORES.CHAO = '#003333'; CORES.GRADE = '#00cccc';
+                document.getElementById('game-container').style.borderColor = CORES.ITEM_SHIELD;
+                document.getElementById('game-container').style.boxShadow = `0 0 15px ${CORES.ITEM_SHIELD}`;
+                // Reseta a velocidade de spawn base para aumentar de novo
+                const baseInterval = currentDifficultyName === 'HARDCORE' ? 1000 : 3500;
+                enemySpawnInterval = baseInterval / difficultyMultiplier;
+            }
+        }
+
+        function analyzeBug() {
+             alert("A IA de análise de bug está inativa. O problema foi corrigido internamente. Se encontrar algo novo, volte ao menu e comece uma nova partida!");
+        }
+        
+        // --- LOOP PRINCIPAL DO JOGO ---
+        function gameLoop() {
+            gameFrameId = requestAnimationFrame(gameLoop);
+
+            // 🛑 VERIFICAÇÃO CRÍTICA: Se CTX não estiver definido, para o loop (Evita tela preta)
+            if (!isGameRunning || !CTX) return;
+            
+            if (jogador.isDead) {
+                isGameRunning = false;
+                cancelAnimationFrame(gameFrameId);
+                document.getElementById('top-buttons').style.display = 'flex'; 
+                document.getElementById('hud-container').style.display = 'none';
+                document.getElementById('stats-container').style.display = 'none';
+                document.getElementById('skill-hud').style.display = 'none';
+                
+                // Desenha a tela de Game Over
+                CTX.fillStyle = '#000'; CTX.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+                CTX.fillStyle = CORES.BOSS; CTX.font = '40px Courier New'; CTX.textAlign = 'center';
+                CTX.fillText('GAME OVER', GAME_WIDTH/2, GAME_HEIGHT/2);
+                CTX.fillStyle = CORES.DECODIFICADO; CTX.font = '20px Courier New';
+                CTX.fillText('Fase Máxima Alcançada: ' + currentZone, GAME_WIDTH/2, GAME_HEIGHT/2 + 30);
+                CTX.fillText('Clique em MENU para voltar.', GAME_WIDTH/2, GAME_HEIGHT/2 + 70);
+                return;
+            }
+            
+            damageBoostTimer = Math.max(0, damageBoostTimer - 16.6);
+            shieldTimer = Math.max(0, shieldTimer - 16.6);
+            skillEffectTimer = Math.max(0, skillEffectTimer - 16.6);
+
+            // Desenho do Fundo e Grid
+            CTX.fillStyle = CORES.CHAO; CTX.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+            drawGrid();
+            drawObstacles(); 
+
+            spawnInimigos();
+            checkBossStatus();
+
+            jogador.update();
+            jogador.draw();
+
+            itens.forEach(i => { i.draw(); });
+            // Inimigos
+            inimigos.forEach(e => { e.update(); e.draw(); });
+            // Projéteis
+            projeteis.forEach(p => { p.update(); p.draw(); });
+
+            // 3. Colisões e Combate
+            projeteis = projeteis.filter(p => p.alive);
+            
+            // Colisão Item vs Jogador
+            itens = itens.filter(item => {
+                if (checkCollision(jogador, item)) {
+                    if (item.type === 'HP') {
+                        jogador.hp = Math.min(jogador.maxHp, jogador.hp + 25);
+                    } else if (item.type === 'DAMAGE') {
+                        damageBoostTimer = 5000;
+                    } else if (item.type === 'SHIELD') {
+                        shieldTimer = 5000;
+                    } else if (item.type === 'NUCLEO') {
+                        nucleosColetados++;
+                    } else if (item.type === 'AMULETO' && !equipamento.amulet) {
+                        equipamento.amulet = 'Amuleto Simples';
+                        jogador.damage = getFinalDamage(); 
+                        alert("Amuleto Simples Coletado! (+10 Dano)");
+                    } else if (item.type === 'AURA' && !equipamento.aura) {
+                        equipamento.aura = 'Aura RGB';
+                        jogador.damage = getFinalDamage(); // Aplica bônus de dano
+                        alert("Aura RGB Lendária Coletada! (+5% Vel. / +5 Dano)");
+                    } else {
+                        return true; 
+                    }
+                    return false;
+                }
+                return true;
+            });
+
+            // Colisão Projétil vs Inimigo
+            inimigos = inimigos.filter(inimigo => {
+                projeteis.forEach(p => {
+                    if (p.alive && checkCollision(p, inimigo)) { 
+                        inimigo.hp -= p.damage;
+                        if (!p.isSkill) p.alive = false; 
+                    }
+                });
+                
+                if (inimigo.hp <= 0) {
+                    if (!inimigo.isBoss) { 
+                        enemiesDefeated++;
+                        jogador.gainXP(25);
+                        spawnItem(inimigo.x, inimigo.y);
+                    } else if (inimigo.isBoss) {
+                        bossesDefeated++;
+                        enemiesDefeated = 0;
+                        jogador.gainXP(100);
+                        spawnItem(inimigo.x, inimigo.y, true); 
+                        isBossActive = false;
+                        
+                        if (currentZone < FASES_MAX) {
+                            changeZone();
+                        } else {
+                            // Se atingiu a fase máxima, apenas reinicia o contador
+                            const baseInterval = currentDifficultyName === 'HARDCORE' ? 1000 : 3500;
+                            enemySpawnInterval = baseInterval / difficultyMultiplier;
+                            alert("Fase Máxima atingida! Mantendo dificuldade...");
+                        }
+                    }
+                    return false;
+                }
+                return true;
+            });
+
+            // Colisão Inimigo vs Jogador
+            inimigos.forEach(inimigo => {
+                if (checkCollision(jogador, inimigo)) {
+                    if (shieldTimer > 0 || skillEffectTimer > 0) { 
+                        shieldTimer = 0;
+                    } else {
+                        jogador.hp -= inimigo.damage;
+                    }
+                    
+                    if (!inimigo.isBoss) {
+                        inimigo.hp = 0;
+                    }
+                    if (jogador.hp <= 0) {
+                        jogador.isDead = true;
+                    }
+                }
+            });
+            
+            if (enemiesDefeated > 0 && enemiesDefeated % 50 === 0 && !isBossActive && 
+                document.getElementById('upgrade-menu').style.display !== 'flex') {
+                showUpgradeMenu();
+            }
+
+            updateHud();
+        }
+        
+        // --- INICIALIZAÇÃO E MENUS ---
+
+        window.showMainMenu = function() {
+            if (gameFrameId) {
+                cancelAnimationFrame(gameFrameId);
+            }
+            isGameRunning = false;
+            
+            document.getElementById('gameCanvas').style.display = 'none';
+            document.getElementById('hud-container').style.display = 'none';
+            document.getElementById('stats-container').style.display = 'none';
+            document.getElementById('top-buttons').style.display = 'none';
+            document.getElementById('levelup-msg').style.display = 'none'; 
+            document.getElementById('skill-hud').style.display = 'none'; 
+            document.getElementById('upgrade-menu').style.display = 'none';
+            document.getElementById('inventory-menu').style.display = 'none'; 
+
+            document.getElementById('menu-selecao').style.display = 'flex';
+            if (CTX) CTX.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT); // Limpa só se o CTX existir
+        }
+
+        function setupMenu() {
+            if (localStorage.getItem('classesUnlocked') === 'true') {
+                 classesUnlocked = true;
+            }
+
+            document.querySelectorAll('.opcao-btn').forEach(button => {
+                const reqLevel = parseInt(button.dataset.reqLevel) || 1;
+                button.onclick = null; 
+                
+                if (reqLevel > 1 && !classesUnlocked) {
+                    button.classList.add('bloqueada');
+                    button.title = `Requer Nível ${reqLevel}`;
+                    button.onclick = () => alert(`Você precisa atingir o Nível ${reqLevel} para desbloquear esta classe!`);
+                } else {
+                    button.classList.remove('bloqueada');
+                    button.title = '';
+                    button.onclick = function() {
+                        startGame(button.dataset.classe);
+                    };
+                }
+            });
+            
+            document.querySelectorAll('.dificuldade-btn').forEach(btn => {
+                btn.onclick = function() {
+                    document.querySelectorAll('.dificuldade-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    difficultyMultiplier = parseFloat(btn.dataset.mult);
+                    enemySpawnInterval = parseInt(btn.dataset.interval);
+                    currentDifficultyName = btn.textContent; // Captura o nome da dificuldade
+                }
+            });
+            
+            // Inicializa a dificuldade no menu
+            const selectedBtn = document.querySelector('.dificuldade-btn.selected');
+            if(selectedBtn) {
+                difficultyMultiplier = parseFloat(selectedBtn.dataset.mult);
+                enemySpawnInterval = parseInt(selectedBtn.dataset.interval);
+                currentDifficultyName = selectedBtn.textContent;
+            }
+
+            document.querySelectorAll('.upgrade-option-btn').forEach(btn => {
+                btn.onclick = function() {
+                    const cost = parseInt(this.dataset.cost);
+                    const type = this.dataset.type;
+                    applyNucleoUpgrade(cost, type);
+                }
+            });
+        }
+        
+        function startGame(classe) {
+            // CORREÇÃO CRÍTICA APLICADA AQUI: Define o Canvas e Contexto
+            CANVAS = document.getElementById('gameCanvas');
+            if (!CANVAS) {
+                alert("Erro CRÍTICO: Não foi possível encontrar o Canvas do jogo.");
+                return;
+            }
+            CTX = CANVAS.getContext('2d');
+            GAME_WIDTH = CANVAS.width;
+            GAME_HEIGHT = CANVAS.height;
+            
+            // Ajusta os Obstáculos com as novas dimensões
+            OBSTACLES = [
+                { x: 150, y: 150, w: 80, h: 80, color: OBSTACLE_COLOR }, 
+                { x: GAME_WIDTH - 250, y: 100, w: 50, h: 150, color: OBSTACLE_COLOR }, 
+                { x: GAME_WIDTH / 2 - 40, y: GAME_HEIGHT - 120, w: 80, h: 80, color: OBSTACLE_COLOR } 
+            ];
+            
+            // Limpa e exibe a tela
+            CTX.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+            localStorage.setItem('classesUnlocked', classesUnlocked ? 'true' : 'false');
+
+            document.getElementById('menu-selecao').style.display = 'none';
+            document.getElementById('gameCanvas').style.display = 'block';
+            document.getElementById('hud-container').style.display = 'block';
+            document.getElementById('stats-container').style.display = 'block'; 
+            document.getElementById('top-buttons').style.display = 'flex';
+            document.getElementById('skill-hud').style.display = 'flex'; 
+
+            inimigos = []; projeteis = []; itens = []; enemiesDefeated = 0; bossesDefeated = 0; isBossActive = false;
+            lastSpawnTime = 0; damageBoostTimer = 0; shieldTimer = 0; skillEffectTimer = 0; 
+            nucleosColetados = 0;
+            currentZone = 1; // Reseta a fase
+            
+            equipamento.amulet = null;
+            equipamento.aura = null;
+            itemDroppedThisRun.amulet = false;
+            itemDroppedThisRun.aura = false;
+            
+            // Posição inicial centralizada
+            jogador = new Personagem(GAME_WIDTH / 2 - TILE_SIZE / 2, GAME_HEIGHT / 2 - TILE_SIZE / 2, classe);
+            
+            isGameRunning = true;
+            changeZone(); // Inicia a primeira zona
+            
+            if (gameFrameId) {
+                cancelAnimationFrame(gameFrameId);
+            }
+            gameLoop();
+        }
+        
+        // --- Eventos ---
+        setupMenu();
+        
+        document.addEventListener('keydown', (e) => { 
+            const key = e.key.toLowerCase();
+            keys[key] = true; 
+            
+            if (key === ' ' && isGameRunning) {
+                e.preventDefault(); 
+                castActiveSkill(); 
+            }
+            
+            if (key === 'e' && isGameRunning) {
+                showUpgradeMenu();
+            }
+            
+            if (key === 'tab') {
+                e.preventDefault(); 
+                if (document.getElementById('levelup-msg').style.display === 'none' && document.getElementById('upgrade-menu').style.display === 'none') {
+                    toggleInventory();
+                }
+            }
+        });
+        document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+        document.addEventListener('mousemove', (e) => {
+             // Só calcula se o Canvas existir
+            if (CANVAS) {
+                const rect = CANVAS.getBoundingClientRect();
+                mousePos.x = e.clientX - rect.left;
+                mousePos.y = e.clientY - rect.top;
+            }
+        });
+        
+        document.addEventListener('mousedown', (e) => {
+            if (isGameRunning) {
+                fireProjectile(); 
+                if (!window.shotInterval) {
+                     // Usa uma taxa de tiro fixa se o jogador.shotDelay ainda não estiver definido (caso improvável)
+                     window.shotInterval = setInterval(fireProjectile, jogador ? jogador.shotDelay : 100);
+                }
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+             if (window.shotInterval) {
+                 clearInterval(window.shotInterval);
+                 window.shotInterval = null;
+             }
+        });
+
+    </script>
+</body>
+</html>
